@@ -2,52 +2,48 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
+use Database\Seeders\AdminSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Fortify\Features;
-use Laravel\Jetstream\Jetstream;
+use RuntimeException;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_screen_can_be_rendered(): void
+    public function test_public_registration_is_unavailable(): void
     {
-        if (! Features::enabled(Features::registration())) {
-            $this->markTestSkipped('Registration support is not enabled.');
-        }
-
-        $response = $this->get('/register');
-
-        $response->assertStatus(200);
+        $this->get('/register')->assertNotFound();
+        $this->post('/register')->assertNotFound();
+        $this->assertDatabaseCount('users', 0);
     }
 
-    public function test_registration_screen_cannot_be_rendered_if_support_is_disabled(): void
+    public function test_seeder_creates_one_admin_who_can_sign_in(): void
     {
-        if (Features::enabled(Features::registration())) {
-            $this->markTestSkipped('Registration support is enabled.');
-        }
+        config(['admin.email' => 'admin@example.com', 'admin.password' => 'test-password']);
+        $this->seed();
+        $this->seed();
 
-        $response = $this->get('/register');
-
-        $response->assertStatus(404);
+        $admin = User::sole();
+        $this->assertTrue($admin->hasRole('admin', 'web'));
+        $this->post('/login', config('admin'))->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($admin);
+        $this->get('/dashboard')->assertOk();
     }
 
-    public function test_new_users_can_register(): void
+    public function test_seeder_rejects_an_empty_password(): void
     {
-        if (! Features::enabled(Features::registration())) {
-            $this->markTestSkipped('Registration support is not enabled.');
-        }
+        config(['admin.email' => 'admin@example.com', 'admin.password' => '']);
+        $this->expectException(RuntimeException::class);
+        $this->seed(AdminSeeder::class);
+    }
 
-        $response = $this->post('/register', [
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-            'terms' => Jetstream::hasTermsAndPrivacyPolicyFeature(),
-        ]);
-
-        $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+    public function test_seeder_does_not_promote_an_existing_user(): void
+    {
+        $user = User::factory()->create();
+        config(['admin.email' => $user->email, 'admin.password' => 'test-password']);
+        $this->expectException(RuntimeException::class);
+        $this->seed(AdminSeeder::class);
     }
 }
