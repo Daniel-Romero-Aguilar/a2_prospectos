@@ -32,6 +32,13 @@ return [
         'token' => env('DENUE_API'),
     ],
 
+    'analytics' => [
+        'url' => rtrim((string) env('A2_ANALYTICS_API_URL'), '/'),
+        'project_id' => env('A2_GOOGLE_PROJECT_ID'),
+        'client_email' => env('A2_GOOGLE_CLIENT_EMAIL'),
+        'private_key' => str_replace('\\n', "\n", (string) env('A2_GOOGLE_PRIVATE_KEY')),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
