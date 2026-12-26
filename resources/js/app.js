@@ -1,8 +1,6 @@
-const panel = document.querySelector('[data-denue]');
-
-if (panel) {
+function initializeMap(panel) {
     const map = panel.querySelector('[data-map]');
-    const points = [...map.querySelectorAll('[data-point]')];
+    const points = [...map.querySelectorAll('[data-point]')].sort((a, b) => a.dataset.point - b.dataset.point);
     const cards = panel.querySelectorAll('[data-place]');
     const state = panel.querySelector('select');
     const width = 960, height = 640;
@@ -75,6 +73,18 @@ if (panel) {
         drag = null;
     };
     map.onpointercancel = () => { drag = null; };
-    new ResizeObserver(() => setView(zoom, x, y)).observe(map);
+    const observer = new ResizeObserver(() => setView(zoom, x, y));
+    observer.observe(map);
     select(0);
+    return observer;
 }
+
+customElements.define('denue-map', class extends HTMLElement {
+    connectedCallback() {
+        this.observer = initializeMap(this);
+    }
+
+    disconnectedCallback() {
+        this.observer?.disconnect();
+    }
+});

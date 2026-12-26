@@ -2,6 +2,9 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('denue:importar --if-due')->dailyAt('06:00');
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

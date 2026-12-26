@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\CompanyDomains;
 use App\Models\User;
 use Google\Auth\Credentials\ServiceAccountCredentials;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class CompanyDashboardTest extends TestCase
@@ -21,15 +23,19 @@ class CompanyDashboardTest extends TestCase
     public function test_company_table_requests_the_selected_page_with_a_server_side_token(): void
     {
         config(['services.analytics.url' => 'https://analytics.test']);
-        $this->mock(ServiceAccountCredentials::class)->shouldReceive('fetchAuthToken')->once()
+        $this->mock(ServiceAccountCredentials::class)->shouldReceive('fetchAuthToken')->twice()
             ->andReturn(['id_token' => 'test-id-token']);
         Http::fake(['analytics.test/*' => Http::response([
             'data' => [['domain' => 'example.org', 'students' => 1234]],
             'meta' => ['total' => 11, 'last_page' => 2, 'has_more' => false],
         ])]);
 
-        $this->actingAs(User::factory()->create())->get('/dashboard/empresas?page=2')
-            ->assertOk()->assertSee('example.org')->assertSee('1,234')
+        $this->actingAs(User::factory()->create())->get('/dashboard/empresas')
+            ->assertOk()->assertSeeLivewire(CompanyDomains::class)->assertSee('Cargando empresas');
+        Http::assertNothingSent();
+
+        Livewire::test(CompanyDomains::class)->call('loadDomains')->call('changePage', 2)
+            ->assertSee('example.org')->assertSee('1,234')
             ->assertSee('Página 2 de 2')->assertSee('Anterior')->assertDontSee('Siguiente')
             ->assertDontSee('test-id-token');
 
@@ -44,8 +50,8 @@ class CompanyDashboardTest extends TestCase
             ->andReturn(['id_token' => 'test-id-token']);
         Http::fake(['*' => Http::response('private error', 503)]);
 
-        $this->actingAs(User::factory()->create())->get('/dashboard/empresas')
-            ->assertOk()->assertSee('Reintentar')->assertDontSee('private error');
+        Livewire::actingAs(User::factory()->create())->test(CompanyDomains::class)
+            ->call('loadDomains')->assertSee('Reintentar')->assertDontSee('private error');
         Http::assertSentCount(1);
     }
 
@@ -55,8 +61,8 @@ class CompanyDashboardTest extends TestCase
         $this->mock(ServiceAccountCredentials::class)->shouldReceive('fetchAuthToken')->once()->andReturn([]);
         Http::fake();
 
-        $this->actingAs(User::factory()->create())->get('/dashboard/empresas')
-            ->assertOk()->assertSee('Reintentar');
+        Livewire::actingAs(User::factory()->create())->test(CompanyDomains::class)
+            ->call('loadDomains')->assertSee('Reintentar');
         Http::assertNothingSent();
     }
 }

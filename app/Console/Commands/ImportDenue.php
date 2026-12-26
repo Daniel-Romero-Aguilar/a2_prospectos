@@ -5,14 +5,17 @@ namespace App\Console\Commands;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
 
-#[Signature('denue:importar')]
+#[Signature('denue:importar {--if-due}')]
 #[Description('Descarga un establecimiento por cada una de las 20 entidades de la muestra')]
 class ImportDenue extends Command
 {
+    public const BUSY = 3;
+
     /** @var array<string|int, array{string, string, float, float}> */
     private const STATES = [
         '01' => ['Aguascalientes', 'Aguascalientes', 21.8823, -102.2826],
@@ -37,7 +40,47 @@ class ImportDenue extends Command
         '31' => ['Yucatán', 'Mérida', 20.9674, -89.5926],
     ];
 
+    public static function snapshot(): ?array
+    {
+        return Cache::store('database')->get('denue.snapshot');
+    }
+
+    public static function isDue(): bool
+    {
+        return (self::snapshot()['period'] ?? null) !== self::period();
+    }
+
+    private static function period(): string
+    {
+        $today = now();
+
+        return match (true) {
+            $today->month < 6 => ($today->year - 1).'-12',
+            $today->month < 12 => $today->year.'-06',
+            default => $today->year.'-12',
+        };
+    }
+
     public function handle(): int
+    {
+        $cache = Cache::store('database');
+        $result = $cache->lock('denue.import', 120)->get(function () use ($cache): int {
+            if ($this->option('if-due') && (! self::isDue() || $cache->has('denue.retry-later'))) {
+                return self::SUCCESS;
+            }
+
+            $status = $this->download();
+            if ($status === self::FAILURE) {
+                $cache->put('denue.retry-later', true, 600);
+            }
+
+            return $status;
+        });
+
+        return $result === false ? self::BUSY : $result;
+    }
+
+    private function download(): int
     {
         $token = config('services.denue.token');
         if (blank($token)) {
@@ -46,13 +89,18 @@ class ImportDenue extends Command
             return self::FAILURE;
         }
 
-        $places = [];
-        foreach (self::STATES as $code => [$state, $capital, $lat, $lon]) {
-            try {
-                $response = Http::timeout(20)->withoutRedirecting()->get(
+        $responses = Http::pool(function (Pool $pool) use ($token): void {
+            foreach (array_keys(self::STATES) as $code) {
+                $pool->as((string) $code)->timeout(7)->withoutRedirecting()->get(
                     "https://www.inegi.org.mx/app/api/denue/v1/consulta/BuscarEntidad/todos/{$code}/1/1/{$token}"
                 );
-            } catch (ConnectionException) {
+            }
+        }, concurrency: 5);
+
+        $places = [];
+        foreach (self::STATES as $code => [$state, $capital, $lat, $lon]) {
+            $response = $responses[$code] ?? null;
+            if (! $response instanceof Response) {
                 $this->error("No se pudo conectar al DENUE para {$state}.");
 
                 return self::FAILURE;
@@ -82,8 +130,8 @@ class ImportDenue extends Command
             ];
         }
 
-        $snapshot = ['date' => now()->format('d/m/Y'), 'places' => array_values($places)];
-        if (! Storage::disk('local')->put('denue.json', json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE))) {
+        $snapshot = ['period' => self::period(), 'date' => now()->format('d/m/Y'), 'places' => array_values($places)];
+        if (! Cache::store('database')->forever('denue.snapshot', $snapshot)) {
             $this->error('No se pudo guardar la muestra del DENUE.');
 
             return self::FAILURE;

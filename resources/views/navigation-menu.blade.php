@@ -1,8 +1,8 @@
 <nav class="bg-white border-b border-slate-200">
     <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 flex items-center justify-between h-80">
-        <a href="{{ route('dashboard') }}" aria-label="Inicio"><x-application-mark class="w-16" /></a>
+        <a wire:navigate href="{{ route('dashboard') }}" aria-label="Inicio"><x-application-mark class="w-16" /></a>
         <div class="flex items-center gap-4 sm:gap-8 text-sm poppins-semibold">
-            <a href="{{ route('dashboard') }}" class="hover:underline aria-[current=page]:underline decoration-[var(--orange)] decoration-2 underline-offset-8" @if(request()->routeIs('dashboard') || request()->is('/')) aria-current="page" @endif>Inicio</a>
+            <a wire:navigate href="{{ route('dashboard') }}" class="hover:underline aria-[current=page]:underline decoration-[var(--orange)] decoration-2 underline-offset-8" @if(request()->routeIs('dashboard') || request()->is('/')) aria-current="page" @endif>Inicio</a>
             <a href="{{ route('profile.show') }}" class="hover:underline aria-[current=page]:underline decoration-[var(--orange)] decoration-2 underline-offset-8" @if(request()->routeIs('profile.show')) aria-current="page" @endif>Mi perfil</a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf

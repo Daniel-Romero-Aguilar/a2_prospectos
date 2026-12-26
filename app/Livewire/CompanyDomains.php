@@ -1,18 +1,43 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Livewire;
 
 use Google\Auth\Credentials\ServiceAccountCredentials;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
+use Livewire\Component;
 use Throwable;
 
-class CompanyController extends Controller
+class CompanyDomains extends Component
 {
-    public function __invoke(Request $request): View
+    #[Url]
+    public int $page = 1;
+
+    #[Locked]
+    public bool $ready = false;
+
+    public function loadDomains(): void
     {
-        $page = max(1, $request->integer('page', 1));
+        $this->ready = true;
+    }
+
+    public function changePage(int $page): void
+    {
+        $this->page = max(1, $page);
+    }
+
+    public function render(): View
+    {
+        return view('livewire.company-domains', [
+            'domains' => $this->ready ? $this->fetchDomains() : null,
+        ]);
+    }
+
+    private function fetchDomains(): ?array
+    {
+        $page = max(1, $this->page);
         $url = config('services.analytics.url');
         $domains = null;
 
@@ -30,6 +55,6 @@ class CompanyController extends Controller
             $domains = null;
         }
 
-        return view('dashboard', ['showCompanies' => true, 'domains' => $domains, 'page' => $page]);
+        return $domains;
     }
 }
