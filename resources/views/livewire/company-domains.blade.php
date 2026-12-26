@@ -4,9 +4,20 @@
             <p class="text-a2blue text-xs poppins-semibold tracking-widest uppercase">A2 Analytics</p>
             <h1 class="montserrat-bold text-2xl sm:text-3xl">Empresas vinculadas</h1>
         </div>
-        @isset($domains['meta']['total'])
-            <p class="text-sm text-gray">{{ number_format($domains['meta']['total']) }} dominios</p>
-        @endisset
+        <div class="flex flex-wrap items-center gap-4 text-sm">
+            @isset($domains['meta']['total'])
+                <p class="text-gray">{{ number_format($domains['meta']['total']) }} dominios</p>
+            @endisset
+            <label class="flex items-center gap-2">
+                Filas por página
+                <select wire:model.live.number="perPage" wire:loading.attr="disabled"
+                    class="rounded-10 border-slate-300 text-sm focus:ring-[var(--a2blue)] focus:border-[var(--a2blue)] disabled:opacity-50">
+                    @foreach ($pageSizes as $size)
+                        <option value="{{ $size }}">{{ $size }}</option>
+                    @endforeach
+                </select>
+            </label>
+        </div>
     </div>
 
     <div class="bg-white rounded-20 shadow-sm overflow-hidden">

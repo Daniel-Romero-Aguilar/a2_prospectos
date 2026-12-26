@@ -12,11 +12,21 @@ use Throwable;
 
 class CompanyDomains extends Component
 {
+    private const PAGE_SIZES = [10, 25, 50, 100];
+
     #[Url]
     public int $page = 1;
 
+    #[Url(as: 'per_page')]
+    public int $perPage = 10;
+
     #[Locked]
     public bool $ready = false;
+
+    public function updatedPerPage(): void
+    {
+        $this->page = 1;
+    }
 
     public function loadDomains(): void
     {
@@ -30,7 +40,12 @@ class CompanyDomains extends Component
 
     public function render(): View
     {
+        if (! in_array($this->perPage, self::PAGE_SIZES, true)) {
+            $this->perPage = 10;
+        }
+
         return view('livewire.company-domains', [
+            'pageSizes' => self::PAGE_SIZES,
             'domains' => $this->ready ? $this->fetchDomains() : null,
         ]);
     }
@@ -47,7 +62,7 @@ class CompanyDomains extends Component
 
                 if ($token) {
                     $domains = Http::withToken($token)->acceptJson()->withoutRedirecting()->timeout(20)
-                        ->get($url.'/students/domains', ['page' => $page, 'per_page' => 10])
+                        ->get($url.'/students/domains', ['page' => $page, 'per_page' => $this->perPage])
                         ->throw()->json();
                 }
             }
