@@ -40,8 +40,45 @@ class ProspectosApiTest extends TestCase
     public function test_it_requests_a_prospectos_identity_token_and_returns_json_from_each_endpoint(): void
     {
         $root = ['status' => 'ok'];
-        $page = ['data' => [['domain' => 'example.org'], ['domain' => 'eeeisa.com.mx']]];
-        $prospect = ['data' => ['domain' => 'eeeisa.com.mx']];
+        $record = [
+            'domain' => 'eeeisa.com.mx',
+            'total_transactions' => 3,
+            'total_revenue_usd' => '125.50',
+            'pending_revenue_transactions' => 1,
+            'purchases_by_product' => [
+                [
+                    'product_name' => 'Curso de ejemplo',
+                    'total_purchases' => 1,
+                    'total_transactions' => 2,
+                    'revenue_usd' => '125.50',
+                    'pending_revenue_transactions' => 0,
+                ],
+                [
+                    'product_name' => 'Otro curso',
+                    'total_purchases' => 1,
+                    'total_transactions' => 1,
+                    'revenue_usd' => null,
+                    'pending_revenue_transactions' => 1,
+                ],
+            ],
+        ];
+        $page = [
+            'data' => [
+                [
+                    'domain' => 'example.org',
+                    'total_transactions' => 0,
+                    'total_revenue_usd' => null,
+                    'pending_revenue_transactions' => 0,
+                    'purchases_by_product' => [],
+                ],
+                $record,
+            ],
+            'has_more' => true,
+            'limit' => 2,
+            'next_offset' => 2,
+            'offset' => 0,
+        ];
+        $prospect = ['data' => $record];
 
         Http::preventStrayRequests()->fake([
             self::TOKEN_URL => Http::response(['id_token' => 'test-id-token']),

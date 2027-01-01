@@ -11,6 +11,62 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 
+/**
+ * @phpstan-type ProductPurchases array{
+ *     product_name: string,
+ *     total_purchases: int,
+ *     total_transactions: int,
+ *     revenue_usd: numeric-string|null,
+ *     pending_revenue_transactions: int
+ * }
+ * @phpstan-type ProspectRecord array{
+ *     domain: string,
+ *     company_name: string,
+ *     description: string|null,
+ *     industry: string|null,
+ *     website: string|null,
+ *     contact_name: string|null,
+ *     contact_role: string|null,
+ *     email: string|null,
+ *     phone: string|null,
+ *     investigated: bool,
+ *     investigated_at: string|null,
+ *     research_version: int|null,
+ *     name_url: string|null,
+ *     description_url: string|null,
+ *     industry_url: string|null,
+ *     website_url: string|null,
+ *     contact_name_url: string|null,
+ *     contact_role_url: string|null,
+ *     email_url: string|null,
+ *     phone_url: string|null,
+ *     total_students: int|null,
+ *     active_students: int|null,
+ *     last_enrollment_at: string|null,
+ *     last_progress_at: string|null,
+ *     total_purchases: int|null,
+ *     last_purchase_at: string|null,
+ *     total_transactions: int,
+ *     total_revenue_usd: numeric-string|null,
+ *     pending_revenue_transactions: int,
+ *     purchases_by_product: list<ProductPurchases>,
+ *     connected_accounts: int|null,
+ *     total_messages: int|null,
+ *     total_threads: int|null,
+ *     first_email_at: string|null,
+ *     last_email_at: string|null,
+ *     score: int,
+ *     points_students: int,
+ *     points_active_students: int,
+ *     points_purchases: int,
+ *     points_last_enrollment: int,
+ *     points_last_purchase: int,
+ *     points_last_email: int,
+ *     points_last_progress: int,
+ *     points_revenue: int,
+ *     calculated_at: string
+ * }
+ */
 class ProspectosApi
 {
     public function root(): array
@@ -18,11 +74,13 @@ class ProspectosApi
         return $this->get('/');
     }
 
+    /** @return array{data: list<ProspectRecord>, has_more: bool, limit: int, next_offset: int|null, offset: int} */
     public function prospects(int $limit = 2, int $offset = 0): array
     {
         return $this->get('/prospects', ['limit' => $limit, 'offset' => $offset]);
     }
 
+    /** @return array{data: ProspectRecord} */
     public function prospect(string $domain): array
     {
         return $this->get('/prospects/'.rawurlencode($domain));

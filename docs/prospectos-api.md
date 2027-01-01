@@ -4,14 +4,14 @@ URL base: `https://a2-prospectos-api-194221244861.us-central1.run.app`
 
 El servicio requiere un token de identidad OIDC de Google en `Authorization: Bearer`, con la URL base como audiencia. Las respuestas exitosas de las tres rutas confirmadas son `application/json`. La raíz anuncia la versión `1`.
 
-Este contrato se verificó con respuestas autenticadas del servicio desplegado. Incluye las rutas confirmadas, los 40 campos observados en 900 filas de la lista y en la consulta de detalle, y las reglas de negocio confirmadas en el código Python y SQL del servicio. La API devolvió `404` en `/openapi.json`, `/docs` y `/redoc`. La cobertura de rutas y la nulabilidad declarada internamente quedan sujetas a confirmación con el código del servidor o un esquema oficial.
+Este contrato se verificó con respuestas autenticadas del servicio desplegado. Incluye las rutas confirmadas, los 40 campos originales observados en 900 filas de la lista y en la consulta de detalle, y las reglas de negocio confirmadas en el código Python y SQL del servicio. Los cuatro campos de transacciones e ingresos y el componente `points_revenue` se comprobaron en una página de dos registros y en el detalle de `ciencias.unam.mx`. La API devolvió `404` en `/openapi.json`, `/docs` y `/redoc`. La cobertura de rutas y la nulabilidad declarada internamente quedan sujetas a confirmación con el código del servidor o un esquema oficial.
 
 ## Endpoints confirmados
 
 | Método y ruta | Respuesta exitosa | Descripción |
 | --- | --- | --- |
 | `GET /` | `200` | Identidad, estado y versión del servicio. |
-| `GET /prospects` | `200` | Página de prospectos con los 40 campos por registro. |
+| `GET /prospects` | `200` | Página de prospectos con los 45 campos por registro. |
 | `GET /prospects/{domain}` | `200` | Registro del prospecto correspondiente al dominio. Ejemplo: `/prospects/eeeisa.com.mx`. |
 
 ### `GET /`
@@ -41,7 +41,7 @@ Respuesta observada:
 
 La API aplica `ORDER BY score DESC, domain ASC`. A igual puntuación, ordena los prospectos por dominio ascendente.
 
-`GET /prospects?limit=2&offset=0` devolvió dos registros, para `unal.edu.co` y `uabc.edu.mx`, con `has_more: true` y `next_offset: 2`. Para continuar, se usa `next_offset` como `offset` y se conserva el `limit` elegido.
+`GET /prospects?limit=2&offset=0` devolvió dos registros. En ambos se verificaron `total_transactions`, `total_revenue_usd`, `pending_revenue_transactions` y los cinco campos de cada objeto en `purchases_by_product`. Para continuar, se usa `next_offset` como `offset` y se conserva el `limit` elegido.
 
 | Campo | Tipo JSON | Significado |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ El cuerpo contiene un único campo `data`, de tipo objeto, con el [registro de p
 
 ## Registro de prospecto
 
-La lista y el detalle presentaron las mismas 40 claves. `Tipo o null` indica que se observó el valor JSON `null`. Un tipo sin `null` indica que todos los valores inspeccionados de ese campo tuvieron ese tipo. Un entero es un número JSON sin parte decimal en las respuestas verificadas.
+La lista y el detalle comparten la estructura del registro. Las tablas indican qué campos admiten el valor JSON `null`. Un entero es un número JSON sin parte decimal en las respuestas verificadas.
 
 ### Identidad e investigación empresarial por IA
 
@@ -124,10 +124,26 @@ Cada URL apunta a la fuente asociada al campo indicado. Se observaron URLs HTTPS
 | `last_progress_at` | string de fecha y hora, o `null` | Fecha y hora del último evento de progreso incorporado. Un `null` indica que la respuesta carece de una fecha disponible para este indicador, incluso si hay estudiantes o inscripciones. |
 | `total_purchases` | entero o `null` | Cantidad de compras válidas, contadas por `sale_id` distinto. |
 | `last_purchase_at` | string de fecha y hora, o `null` | Fecha y hora de la última compra registrada. Se observó `null` junto con `total_purchases: 0`. |
+| `total_transactions` | entero | Total de transacciones del prospecto. |
+| `total_revenue_usd` | string decimal o `null` | Ingresos netos del prospecto en USD. |
+| `pending_revenue_transactions` | entero | Número de transacciones con ingresos pendientes. |
+| `purchases_by_product` | array de objetos | Desglose de compras, transacciones e ingresos por producto. |
 
 **El historial de progreso anterior a la activación de los webhooks es incompleto.** Los conteos distinguen `0`, un valor numérico registrado, de `null`, un dato no disponible en la respuesta.
 
 Una compra válida corresponde a una venta pagada con importe positivo y al menos una transacción válida sin devolución ni contracargo. Las mensualidades de una misma venta cuentan juntas como una sola compra.
+
+#### Campos de `purchases_by_product`
+
+| Campo | Tipo JSON | Significado |
+| --- | --- | --- |
+| `product_name` | string | Nombre del producto. |
+| `total_purchases` | entero | Total de compras del producto. |
+| `total_transactions` | entero | Total de transacciones del producto. |
+| `revenue_usd` | string decimal o `null` | Ingresos del producto en USD. |
+| `pending_revenue_transactions` | entero | Número de transacciones del producto con ingresos pendientes. |
+
+Los importes se conservan como cadenas decimales para mantener su precisión. `null` representa un importe sin valor disponible y `"0.00"` representa un importe de cero.
 
 ### Gmail
 
@@ -147,7 +163,7 @@ Los mensajes entrantes se asocian al dominio del remitente. Los salientes se aso
 
 | Campo | Tipo JSON observado | Significado |
 | --- | --- | --- |
-| `score` | entero | Suma de los siete componentes de puntuación. |
+| `score` | entero | Suma de los ocho componentes de puntuación, incluido `points_revenue`. |
 | `points_students` | entero | 1 punto por estudiante. |
 | `points_active_students` | entero | 2 puntos por estudiante activo. |
 | `points_purchases` | entero | 3 puntos por compra válida. |
@@ -155,11 +171,12 @@ Los mensajes entrantes se asocian al dominio del remitente. Los salientes se aso
 | `points_last_purchase` | entero | Máximo de 30 puntos por la última compra. Pierde 1 punto por día de antigüedad. |
 | `points_last_email` | entero | Máximo de 30 puntos por el último correo registrado. Pierde 2 puntos por día de antigüedad. |
 | `points_last_progress` | entero | Máximo de 20 puntos por el último evento de progreso. Pierde 1 punto por día de antigüedad. |
+| `points_revenue` | entero | Puntos por ingresos que calcula el servicio. La fórmula de este componente está pendiente de confirmar. |
 | `calculated_at` | string de fecha y hora | Momento del cálculo que acompaña las estadísticas y la puntuación del registro. |
 
 Cada puntuación tiene un mínimo de `0`. Una fecha `null` aporta `0` puntos al componente correspondiente. Una fecha futura se trata como una antigüedad de `0` días.
 
-Laravel y Vue deben usar directamente `score` y los siete componentes `points_*` devueltos por la API como valores definitivos.
+Laravel y Vue deben usar directamente `score` y los ocho componentes `points_*` devueltos por la API como valores definitivos.
 
 ### Fechas y zona horaria
 
@@ -176,7 +193,7 @@ La API devuelve las fechas en UTC como strings ISO 8601 con desplazamiento `+00:
 
 ### Ejemplo completo de un registro
 
-Este objeto fue observado en `data[]` de la lista. En el endpoint de detalle, un objeto con las mismas claves se coloca directamente en `data`.
+Este ejemplo parte de un registro observado en `data[]` de la lista y usa valores ilustrativos para los campos de transacciones, ingresos y puntos por ingresos. El `score` del ejemplo incluye esos puntos. En el endpoint de detalle, el objeto se coloca directamente en `data`.
 
 ```json
 {
@@ -205,19 +222,32 @@ Este objeto fue observado en `data[]` de la lista. En el endpoint de detalle, un
   "name_url": null,
   "phone": null,
   "phone_url": null,
+  "pending_revenue_transactions": 0,
   "points_active_students": 0,
   "points_last_email": 0,
   "points_last_enrollment": 13,
   "points_last_progress": 0,
   "points_last_purchase": 23,
   "points_purchases": 3,
+  "points_revenue": 5,
   "points_students": 2,
+  "purchases_by_product": [
+    {
+      "product_name": "Curso de ejemplo",
+      "total_purchases": 1,
+      "total_transactions": 1,
+      "revenue_usd": "125.50",
+      "pending_revenue_transactions": 0
+    }
+  ],
   "research_version": null,
-  "score": 41,
+  "score": 46,
   "total_messages": null,
   "total_purchases": 1,
+  "total_revenue_usd": "125.50",
   "total_students": 2,
   "total_threads": null,
+  "total_transactions": 1,
   "website": null,
   "website_url": null
 }

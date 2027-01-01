@@ -4,6 +4,9 @@
     $displayDate = static fn (?string $date, string $missing = 'Sin datos'): string => $date
         ? \Illuminate\Support\Carbon::parse($date)->setTimezone('America/Cancun')->locale('es')->translatedFormat('j M Y')
         : $missing;
+    $displayRevenue = static fn (?string $amount): string => $amount === null ? 'Sin datos' : $amount . ' USD';
+    $displayTransactions = static fn (int $count): string => trans_choice(':count transacción|:count transacciones', $count);
+    $displayPending = static fn (int $count): string => trans_choice(':count con ingreso pendiente|:count con ingresos pendientes', $count);
     $name = $prospect['company_name'] ?? null;
     $email = $prospect['email'] ?? null;
     $contactName = $prospect['contact_name'] ?? null;
@@ -11,10 +14,19 @@
     $students = $prospect['total_students'] ?? null;
     $activeStudents = $prospect['active_students'] ?? null;
     $purchases = $prospect['total_purchases'] ?? null;
+    $transactions = $prospect['total_transactions'] ?? null;
+    $pendingTransactions = $prospect['pending_revenue_transactions'] ?? null;
+    $productPurchases = $prospect['purchases_by_product'] ?? null;
+    $revenueSummary = implode(' · ', array_filter([
+        $displayRevenue($prospect['total_revenue_usd'] ?? null),
+        $transactions === null ? null : $displayTransactions($transactions),
+        $pendingTransactions === null ? null : $displayPending($pendingTransactions),
+    ]));
     $metrics = [
         [$students === null ? 'Estudiantes identificados' : trans_choice(':count estudiante identificado|:count estudiantes identificados', $students), $students === null ? 'Sin datos' : '1 punto por estudiante', $prospect['points_students'] ?? null],
         [$activeStudents === null ? 'Estudiantes activos' : trans_choice(':count estudiante activo|:count estudiantes activos', $activeStudents), $activeStudents === null ? 'Sin datos' : '2 puntos por estudiante activo', $prospect['points_active_students'] ?? null],
         [$purchases === null ? 'Compras' : trans_choice(':count compra|:count compras', $purchases), $purchases === null ? 'Sin datos' : '3 puntos por compra válida', $prospect['points_purchases'] ?? null],
+        'revenue' => ['Ingresos netos', $revenueSummary, $prospect['points_revenue'] ?? null],
         ['Último correo', $displayDate($prospect['last_email_at'] ?? null, 'Pendiente'), $prospect['points_last_email'] ?? null],
         ['Último progreso de un estudiante', $displayDate($prospect['last_progress_at'] ?? null, 'Pendiente'), $prospect['points_last_progress'] ?? null],
         ['Última inscripción', $displayDate($prospect['last_enrollment_at'] ?? null), $prospect['points_last_enrollment'] ?? null],
@@ -97,13 +109,43 @@
             </summary>
             <div class="px-5 pb-5 sm:px-7">
                 <dl class="divide-y divide-slate-200 border-y border-slate-200">
-                    @foreach ($metrics as [$label, $value, $points])
+                    @foreach ($metrics as $metric => [$label, $value, $points])
                         <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 py-3 text-sm leading-5">
                             <dt class="poppins-semibold">{{ $label }}</dt>
                             <dd class="col-start-2 row-span-2 row-start-1 poppins-semibold text-emerald-800 tabular-nums whitespace-nowrap">
                                 {{ $points === null ? 'Sin datos' : '+' . $points . ' pts' }}
                             </dd>
                             <dd class="col-start-1 text-slate-600">{{ $value }}</dd>
+                            @if ($metric === 'revenue' && $productPurchases !== null)
+                                <dd class="col-span-2">
+                                    @if ($productPurchases === [])
+                                        <p class="text-slate-600">Sin compras por producto</p>
+                                    @else
+                                        <details class="group/products">
+                                            <summary class="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-sm poppins-semibold text-a2blue hover:underline focus-visible:outline-teal-700 [&::-webkit-details-marker]:hidden">
+                                                Compras por producto
+                                                <svg class="size-4 shrink-0 transition-transform group-open/products:rotate-180 motion-reduce:transition-none"
+                                                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <path d="m6 9 6 6 6-6" />
+                                                </svg>
+                                            </summary>
+                                            <ul class="divide-y divide-slate-200 border-t border-slate-200 ps-3">
+                                                @foreach ($productPurchases as $product)
+                                                    <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2">
+                                                        <span class="poppins-semibold break-anywhere">{{ $product['product_name'] }}</span>
+                                                        <span class="text-slate-700 tabular-nums">{{ $displayRevenue($product['revenue_usd']) }}</span>
+                                                        <span class="w-full text-slate-600">
+                                                            {{ trans_choice(':count compra|:count compras', $product['total_purchases']) }}
+                                                            · {{ $displayTransactions($product['total_transactions']) }}
+                                                            · {{ $displayPending($product['pending_revenue_transactions']) }}
+                                                        </span>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        </details>
+                                    @endif
+                                </dd>
+                            @endif
                         </div>
                     @endforeach
                 </dl>

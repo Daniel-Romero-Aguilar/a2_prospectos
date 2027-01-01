@@ -6,6 +6,7 @@ use App\Livewire\DenuePanel;
 use App\Livewire\ProspectCards;
 use App\Models\User;
 use App\ProspectosApi;
+use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
@@ -95,6 +96,49 @@ class ProspectCardsTest extends TestCase
             ->call('loadProspects')
             ->assertSee('No hay prospectos en esta página')
             ->assertDontSee('Reintentar');
+    }
+
+    public function test_the_card_shows_revenue_points_totals_and_a_collapsed_product_breakdown(): void
+    {
+        $prospect = [
+            'domain' => 'primera.test',
+            'score' => 87,
+            'points_revenue' => 17,
+            'total_revenue_usd' => '0.00',
+            'total_transactions' => 3,
+            'pending_revenue_transactions' => 1,
+            'purchases_by_product' => [
+                [
+                    'product_name' => 'Curso de datos',
+                    'total_purchases' => 2,
+                    'total_transactions' => 2,
+                    'revenue_usd' => '0.00',
+                    'pending_revenue_transactions' => 0,
+                ],
+                [
+                    'product_name' => 'Curso de diseño',
+                    'total_purchases' => 1,
+                    'total_transactions' => 1,
+                    'revenue_usd' => null,
+                    'pending_revenue_transactions' => 1,
+                ],
+            ],
+        ];
+
+        $html = Blade::render('<x-prospect-card :prospect="$prospect" />', compact('prospect'));
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8');
+        $breakdown = $document->querySelector('details details');
+        $this->assertNotNull($breakdown);
+
+        $products = $breakdown->querySelectorAll('li');
+        $productText = static fn (Element $product): string => preg_replace('/\s+/u', ' ', trim($product->textContent));
+
+        $this->assertStringContainsString('0.00 USD · 3 transacciones · 1 con ingreso pendiente', $document->body->textContent);
+        $this->assertStringContainsString('+17 pts', $document->body->textContent);
+        $this->assertFalse($breakdown->hasAttribute('open'));
+        $this->assertCount(2, $products);
+        $this->assertSame('Curso de datos 0.00 USD 2 compras · 2 transacciones · 0 con ingresos pendientes', $productText($products->item(0)));
+        $this->assertSame('Curso de diseño Sin datos 1 compra · 1 transacción · 1 con ingreso pendiente', $productText($products->item(1)));
     }
 
     public function test_each_researched_value_links_to_its_own_source(): void
