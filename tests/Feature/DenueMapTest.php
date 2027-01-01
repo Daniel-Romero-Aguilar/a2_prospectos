@@ -30,7 +30,10 @@ class DenueMapTest extends TestCase
         }
 
         Livewire::actingAs(User::factory()->create())->test(DenuePanel::class)
-            ->assertSee('Consultando el DENUE')->call('refreshMap')->assertSee('Empresa de prueba 20');
+            ->assertSee('Consultando el DENUE')->call('refreshMap')
+            ->assertSee('Empresa de prueba 20')
+            ->assertSee('Ubicación aproximada en Mexicali')
+            ->assertDontSee('private-test-token');
         $this->artisan('denue:importar --if-due')->assertSuccessful();
         Http::assertSentCount(20);
         $places = ImportDenue::snapshot()['places'];
@@ -48,8 +51,7 @@ class DenueMapTest extends TestCase
         $this->get('/')->assertDontSee('Empresa de prueba');
         $this->get('/dashboard')->assertRedirect(route('login'));
         $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()
-            ->assertSee('Empresa de prueba 20')
-            ->assertSee('Ubicación aproximada en Mexicali')
+            ->assertDontSee('Empresa de prueba 20')
             ->assertDontSee('private-test-token');
     }
 

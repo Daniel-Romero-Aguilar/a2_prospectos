@@ -39,6 +39,10 @@ return [
         'private_key' => str_replace('\\n', "\n", (string) env('A2_GOOGLE_PRIVATE_KEY')),
     ],
 
+    'prospectos' => [
+        'url' => rtrim((string) env('A2_PROSPECTOS_API_URL'), '/'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
