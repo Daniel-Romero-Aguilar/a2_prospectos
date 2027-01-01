@@ -1,4 +1,4 @@
-<section class="flex flex-col gap-4 sm:gap-5" wire:init="loadProspects" x-data
+<section class="flex flex-col gap-5 sm:gap-6" wire:init="loadProspects" x-data
     x-on:prospects-page-changed.window="$el.scrollIntoView({ block: 'start' })">
     <h1 class="montserrat-bold text-2xl leading-tight">Prospectos</h1>
 
@@ -11,7 +11,7 @@
                 wire:click="loadProspects" wire:loading.attr="disabled">Reintentar</button>
         </div>
     @else
-        <div class="flex flex-col gap-3" wire:loading.class="opacity-50">
+        <div class="flex flex-col gap-4 sm:gap-5" wire:loading.class="opacity-50">
             @forelse ($prospects as $prospect)
                 <x-prospect-card :prospect="$prospect" wire:key="prospect-{{ $prospect['domain'] }}" />
             @empty

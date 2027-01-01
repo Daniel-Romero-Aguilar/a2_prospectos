@@ -22,9 +22,10 @@
     ];
 @endphp
 
-<article {{ $attributes->class(['rounded-xl border border-slate-200 bg-white shadow-sm']) }}>
-    <div class="flex flex-col gap-3 p-4 sm:px-5">
-        <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 sm:gap-x-5">
+<article {{ $attributes->class(['group/prospect rounded-xl border border-slate-200 bg-white shadow-sm']) }}
+    x-data="{ sourcesVisible: false }" x-bind:data-sources-visible="sourcesVisible ? 'true' : null">
+    <div class="flex flex-col gap-4 p-5 sm:gap-5 sm:p-7">
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2 sm:gap-x-6">
             <h2 class="montserrat-bold font-size-20px leading-snug break-anywhere">
                 <x-prospect-source :url="$name ? ($prospect['name_url'] ?? null) : null">{{ $name ?: $prospect['domain'] }}</x-prospect-source>
             </h2>
@@ -33,7 +34,7 @@
                 <span class="text-xs leading-4">puntos</span>
             </div>
 
-            <div class="col-span-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm leading-5 text-slate-600">
+            <div class="col-span-2 flex flex-wrap items-baseline gap-x-5 gap-y-1.5 text-sm leading-6 text-slate-600">
                 <span class="break-anywhere">
                     <x-prospect-source :url="$email ? ($prospect['email_url'] ?? null) : null">{{ $email ?: $prospect['domain'] }}</x-prospect-source>
                 </span>
@@ -52,9 +53,9 @@
         @endif
 
         @if ($contactName || $contactRole || ($prospect['website'] ?? null) || ($prospect['phone'] ?? null))
-            <dl class="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-sm leading-5 sm:gap-x-3">
+            <dl class="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm leading-6 sm:gap-x-5">
                 @if ($contactName || $contactRole)
-                    <dt class="poppins-semibold text-slate-700">Contacto</dt>
+                    <dt class="text-slate-600">Contacto</dt>
                     <dd class="break-anywhere">
                         @if ($contactName)
                             <x-prospect-source :url="$prospect['contact_name_url'] ?? null">{{ $contactName }}</x-prospect-source>
@@ -68,13 +69,13 @@
                     </dd>
                 @endif
                 @if ($prospect['website'] ?? null)
-                    <dt class="poppins-semibold text-slate-700">Web</dt>
+                    <dt class="text-slate-600">Web</dt>
                     <dd class="break-anywhere">
                         <x-prospect-source :url="$prospect['website_url'] ?? null" :fallback="$prospect['website']">{{ $prospect['website'] }}</x-prospect-source>
                     </dd>
                 @endif
                 @if ($prospect['phone'] ?? null)
-                    <dt class="poppins-semibold text-slate-700">Teléfono</dt>
+                    <dt class="text-slate-600">Teléfono</dt>
                     <dd class="break-anywhere">
                         <x-prospect-source :url="$prospect['phone_url'] ?? null">{{ $prospect['phone'] }}</x-prospect-source>
                     </dd>
@@ -83,29 +84,42 @@
         @endif
     </div>
 
-    <details class="group border-t border-slate-200">
-        <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-b-xl px-4 py-2.5 poppins-semibold text-sm text-a2blue hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 group-open:rounded-b-none sm:px-5 [&::-webkit-details-marker]:hidden">
-            Motivos de la puntuación
-            <svg class="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m6 9 6 6 6-6" />
+    <div class="relative border-t border-slate-200">
+        <details class="group/score">
+            <summary class="group/summary flex min-h-14 cursor-pointer list-none items-center rounded-b-xl px-5 py-3 poppins-semibold text-sm text-a2blue hover:bg-slate-50 focus:outline-none group-open/score:rounded-b-none group-has-[[data-prospect-source]]/prospect:pr-28 sm:px-7 sm:group-has-[[data-prospect-source]]/prospect:pr-32 [&::-webkit-details-marker]:hidden">
+                <span class="inline-flex items-center gap-2 rounded-sm group-focus-visible/summary:outline group-focus-visible/summary:outline-2 group-focus-visible/summary:outline-offset-4 group-focus-visible/summary:outline-teal-700">
+                    Motivos de la puntuación
+                    <svg class="size-4 shrink-0 transition-transform group-open/score:rotate-180 motion-reduce:transition-none"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6" />
+                    </svg>
+                </span>
+            </summary>
+            <div class="px-5 pb-5 sm:px-7">
+                <dl class="divide-y divide-slate-200 border-y border-slate-200">
+                    @foreach ($metrics as [$label, $value, $points])
+                        <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 py-3 text-sm leading-5">
+                            <dt class="poppins-semibold">{{ $label }}</dt>
+                            <dd class="col-start-2 row-span-2 row-start-1 poppins-semibold text-emerald-800 tabular-nums whitespace-nowrap">
+                                {{ $points === null ? 'Sin datos' : '+' . $points . ' pts' }}
+                            </dd>
+                            <dd class="col-start-1 text-slate-600">{{ $value }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+                <p class="flex flex-wrap items-center justify-end gap-2 pt-4 text-sm text-slate-700">
+                    Conversación <span class="rounded-full bg-slate-100 px-2.5 py-1 poppins-semibold text-xs text-slate-700">Pendiente</span>
+                </p>
+            </div>
+        </details>
+        <button type="button" aria-pressed="false" aria-label="Fuentes: resaltar datos con fuente"
+            x-bind:aria-pressed="sourcesVisible ? 'true' : 'false'" x-on:click="sourcesVisible = !sourcesVisible"
+            class="absolute right-3 top-1.5 hidden min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm text-slate-600 hover:bg-slate-100 focus-visible:outline-teal-700 aria-pressed:bg-teal-50 aria-pressed:text-teal-900 group-has-[[data-prospect-source]]/prospect:inline-flex sm:right-5">
+            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 13a4 4 0 0 0 6 .5l4-4a4 4 0 0 0-5.7-5.7l-2.2 2.2m1.9 5a4 4 0 0 0-6-.5l-4 4a4 4 0 0 0 5.7 5.7l2.2-2.2" />
             </svg>
-        </summary>
-        <div class="px-4 pb-3 sm:px-5">
-            <dl class="divide-y divide-slate-200 border-y border-slate-200">
-                @foreach ($metrics as [$label, $value, $points])
-                    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 text-sm leading-5">
-                        <dt class="poppins-semibold">{{ $label }}</dt>
-                        <dd class="col-start-2 row-span-2 row-start-1 poppins-semibold text-emerald-800 tabular-nums whitespace-nowrap">
-                            {{ $points === null ? 'Sin datos' : '+' . $points . ' pts' }}
-                        </dd>
-                        <dd class="col-start-1 text-slate-600">{{ $value }}</dd>
-                    </div>
-                @endforeach
-            </dl>
-            <p class="flex flex-wrap items-center justify-end gap-2 pt-3 text-sm text-slate-700">
-                Conversación <span class="rounded-full bg-slate-100 px-2.5 py-1 poppins-semibold text-xs text-slate-700">Pendiente</span>
-            </p>
-        </div>
-    </details>
+            Fuentes
+        </button>
+    </div>
 </article>

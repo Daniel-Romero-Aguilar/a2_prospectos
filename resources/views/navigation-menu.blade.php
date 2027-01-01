@@ -1,5 +1,6 @@
 <nav class="bg-white border-b border-slate-200">
-    <div @class(['mx-auto flex h-16 items-center justify-between px-4 sm:px-6', 'max-w-4xl' => request()->routeIs('dashboard'), 'max-w-6xl' => !request()->routeIs('dashboard')])>
+    @php($showingProspects = request()->routeIs('dashboard') || request()->is('/'))
+    <div @class(['mx-auto flex h-16 items-center justify-between px-4 sm:px-6', 'max-w-5xl' => $showingProspects, 'max-w-6xl' => !$showingProspects])>
         <a wire:navigate href="{{ route('dashboard') }}" aria-label="Inicio"><x-application-mark class="w-14" /></a>
         <div class="flex items-center gap-4 poppins-semibold sm:gap-5">
             <a href="{{ route('profile.show') }}" class="text-sm hover:underline aria-[current=page]:underline decoration-[var(--orange)] decoration-2 underline-offset-8" @if(request()->routeIs('profile.show')) aria-current="page" @endif>Mi perfil</a>
