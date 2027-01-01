@@ -4,12 +4,10 @@
     $displayDate = static fn (?string $date, string $missing = 'Sin datos'): string => $date
         ? \Illuminate\Support\Carbon::parse($date)->setTimezone('America/Cancun')->locale('es')->translatedFormat('j M Y')
         : $missing;
-    $webUrl = static fn (?string $url): ?string => $url && filter_var($url, FILTER_VALIDATE_URL)
-        && in_array(parse_url($url, PHP_URL_SCHEME), ['https', 'http'], true) ? $url : null;
-
-    $website = $webUrl($prospect['website'] ?? null);
-    $contactSource = $webUrl($prospect['contact_name_url'] ?? null);
-    $contact = implode(' · ', array_filter([$prospect['contact_name'] ?? null, $prospect['contact_role'] ?? null]));
+    $name = $prospect['company_name'] ?? null;
+    $email = $prospect['email'] ?? null;
+    $contactName = $prospect['contact_name'] ?? null;
+    $contactRole = $prospect['contact_role'] ?? null;
     $students = $prospect['total_students'] ?? null;
     $activeStudents = $prospect['active_students'] ?? null;
     $purchases = $prospect['total_purchases'] ?? null;
@@ -27,48 +25,59 @@
 <article {{ $attributes->class(['rounded-xl border border-slate-200 bg-white shadow-sm']) }}>
     <div class="flex flex-col gap-3 p-4 sm:px-5">
         <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 sm:gap-x-5">
-            <h2 class="montserrat-bold font-size-20px leading-snug break-anywhere">{{ ($prospect['company_name'] ?? null) ?: $prospect['domain'] }}</h2>
+            <h2 class="montserrat-bold font-size-20px leading-snug break-anywhere">
+                <x-prospect-source :url="$name ? ($prospect['name_url'] ?? null) : null">{{ $name ?: $prospect['domain'] }}</x-prospect-source>
+            </h2>
             <div class="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-emerald-900">
                 <span class="poppins-semibold text-base leading-5 tabular-nums">{{ $prospect['score'] }}</span>
                 <span class="text-xs leading-4">puntos</span>
             </div>
 
             <div class="col-span-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm leading-5 text-slate-600">
-                <span class="break-anywhere">{{ ($prospect['email'] ?? null) ?: $prospect['domain'] }}</span>
+                <span class="break-anywhere">
+                    <x-prospect-source :url="$email ? ($prospect['email_url'] ?? null) : null">{{ $email ?: $prospect['domain'] }}</x-prospect-source>
+                </span>
                 @if ($prospect['industry'] ?? null)
-                    <span class="break-anywhere">{{ $prospect['industry'] }}</span>
+                    <span class="break-anywhere">
+                        <x-prospect-source :url="$prospect['industry_url'] ?? null">{{ $prospect['industry'] }}</x-prospect-source>
+                    </span>
                 @endif
             </div>
         </div>
 
         @if ($prospect['description'] ?? null)
-            <p class="text-sm leading-6 text-slate-700 break-anywhere">{{ $prospect['description'] }}</p>
+            <p class="text-sm leading-6 text-slate-700 break-anywhere">
+                <x-prospect-source :url="$prospect['description_url'] ?? null">{{ $prospect['description'] }}</x-prospect-source>
+            </p>
         @endif
 
-        @if ($contact !== '' || ($prospect['website'] ?? null) || ($prospect['phone'] ?? null))
+        @if ($contactName || $contactRole || ($prospect['website'] ?? null) || ($prospect['phone'] ?? null))
             <dl class="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-sm leading-5 sm:gap-x-3">
-                @if ($contact !== '')
+                @if ($contactName || $contactRole)
                     <dt class="poppins-semibold text-slate-700">Contacto</dt>
                     <dd class="break-anywhere">
-                        {{ $contact }}
-                        @if ($contactSource)
-                            <a href="{{ $contactSource }}" class="ml-1 poppins-regular text-sm font-normal text-a2blue underline underline-offset-2">Fuente</a>
+                        @if ($contactName)
+                            <x-prospect-source :url="$prospect['contact_name_url'] ?? null">{{ $contactName }}</x-prospect-source>
+                        @endif
+                        @if ($contactName && $contactRole)
+                            ·
+                        @endif
+                        @if ($contactRole)
+                            <x-prospect-source :url="$prospect['contact_role_url'] ?? null">{{ $contactRole }}</x-prospect-source>
                         @endif
                     </dd>
                 @endif
                 @if ($prospect['website'] ?? null)
                     <dt class="poppins-semibold text-slate-700">Web</dt>
                     <dd class="break-anywhere">
-                        @if ($website)
-                            <a href="{{ $website }}" class="poppins-regular text-sm font-normal text-a2blue underline underline-offset-2">{{ $prospect['website'] }}</a>
-                        @else
-                            {{ $prospect['website'] }}
-                        @endif
+                        <x-prospect-source :url="$prospect['website_url'] ?? null" :fallback="$prospect['website']">{{ $prospect['website'] }}</x-prospect-source>
                     </dd>
                 @endif
                 @if ($prospect['phone'] ?? null)
                     <dt class="poppins-semibold text-slate-700">Teléfono</dt>
-                    <dd class="break-anywhere">{{ $prospect['phone'] }}</dd>
+                    <dd class="break-anywhere">
+                        <x-prospect-source :url="$prospect['phone_url'] ?? null">{{ $prospect['phone'] }}</x-prospect-source>
+                    </dd>
                 @endif
             </dl>
         @endif

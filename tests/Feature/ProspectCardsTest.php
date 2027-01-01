@@ -6,7 +6,9 @@ use App\Livewire\DenuePanel;
 use App\Livewire\ProspectCards;
 use App\Models\User;
 use App\ProspectosApi;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use Livewire\Livewire;
 use RuntimeException;
 use Tests\TestCase;
@@ -93,5 +95,71 @@ class ProspectCardsTest extends TestCase
             ->call('loadProspects')
             ->assertSee('No hay prospectos en esta página')
             ->assertDontSee('Reintentar');
+    }
+
+    public function test_each_researched_value_links_to_its_own_source(): void
+    {
+        $prospect = [
+            'domain' => 'primera.test',
+            'score' => 87,
+            'company_name' => 'Primera empresa',
+            'name_url' => 'https://fuentes.test/nombre',
+            'industry' => 'Manufactura',
+            'industry_url' => 'https://fuentes.test/industria',
+            'description' => 'Fabricante de envases.',
+            'description_url' => 'https://fuentes.test/descripcion',
+            'email' => 'contacto@primera.test',
+            'email_url' => 'https://fuentes.test/correo',
+            'contact_name' => 'Laura Medina',
+            'contact_name_url' => 'https://fuentes.test/persona',
+            'contact_role' => 'Compras',
+            'contact_role_url' => 'https://fuentes.test/cargo',
+            'website' => 'https://primera.test',
+            'website_url' => 'https://fuentes.test/sitio',
+            'phone' => '998 123 4567',
+            'phone_url' => 'https://fuentes.test/telefono',
+        ];
+
+        $html = Blade::render('<x-prospect-card :prospect="$prospect" />', compact('prospect'));
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8');
+        $links = [];
+        foreach ($document->getElementsByTagName('a') as $link) {
+            $links[trim($link->textContent)] = $link->getAttribute('href');
+        }
+
+        $this->assertSame([
+            'Primera empresa' => 'https://fuentes.test/nombre',
+            'contacto@primera.test' => 'https://fuentes.test/correo',
+            'Manufactura' => 'https://fuentes.test/industria',
+            'Fabricante de envases.' => 'https://fuentes.test/descripcion',
+            'Laura Medina' => 'https://fuentes.test/persona',
+            'Compras' => 'https://fuentes.test/cargo',
+            'https://primera.test' => 'https://fuentes.test/sitio',
+            '998 123 4567' => 'https://fuentes.test/telefono',
+        ], $links);
+    }
+
+    public function test_missing_or_non_web_sources_leave_the_value_visible_without_a_source_link(): void
+    {
+        $prospect = [
+            'domain' => 'primera.test',
+            'score' => 87,
+            'company_name' => 'Primera empresa',
+            'contact_name' => 'Laura Medina',
+            'contact_name_url' => null,
+            'contact_role' => 'Compras',
+            'contact_role_url' => 'ftp://fuentes.test/cargo',
+            'website' => 'https://primera.test',
+            'website_url' => null,
+        ];
+
+        $html = Blade::render('<x-prospect-card :prospect="$prospect" />', compact('prospect'));
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8');
+        $links = $document->getElementsByTagName('a');
+
+        $this->assertStringContainsString('Laura Medina', $document->body->textContent);
+        $this->assertStringContainsString('Compras', $document->body->textContent);
+        $this->assertCount(1, $links);
+        $this->assertSame('https://primera.test', $links->item(0)->getAttribute('href'));
     }
 }
