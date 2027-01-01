@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="max-w-5xl mx-auto py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
+    <div @class(['mx-auto px-4 py-6 sm:px-6 sm:py-8', 'max-w-5xl' => $showCompanies ?? false, 'max-w-4xl' => !($showCompanies ?? false)])>
         @if ($showCompanies ?? false)
             <livewire:company-domains />
         @else

@@ -1,4 +1,4 @@
-@props(['prospect', 'expanded' => false])
+@props(['prospect'])
 
 @php
     $displayDate = static fn (?string $date, string $missing = 'Sin datos'): string => $date
@@ -24,72 +24,79 @@
     ];
 @endphp
 
-<article {{ $attributes->class(['flex flex-col gap-4 rounded-20 bg-white border border-slate-200 p-4 shadow-sm sm:p-6']) }}>
-    <div class="flex items-start justify-between gap-3 sm:gap-6">
-        <div class="flex min-w-0 flex-col gap-1">
-            <h2 class="montserrat-bold text-lg leading-tight break-words sm:text-2xl">{{ ($prospect['company_name'] ?? null) ?: $prospect['domain'] }}</h2>
-            <p class="text-sm break-all">{{ ($prospect['email'] ?? null) ?: $prospect['domain'] }}</p>
-            @if ($prospect['industry'] ?? null)
-                <p class="text-sm">{{ $prospect['industry'] }}</p>
-            @endif
+<article {{ $attributes->class(['rounded-xl border border-slate-200 bg-white shadow-sm']) }}>
+    <div class="flex flex-col gap-3 p-4 sm:px-5">
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 sm:gap-x-5">
+            <h2 class="montserrat-bold font-size-20px leading-snug break-anywhere">{{ ($prospect['company_name'] ?? null) ?: $prospect['domain'] }}</h2>
+            <div class="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-emerald-900">
+                <span class="poppins-semibold text-base leading-5 tabular-nums">{{ $prospect['score'] }}</span>
+                <span class="text-xs leading-4">puntos</span>
+            </div>
+
+            <div class="col-span-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm leading-5 text-slate-600">
+                <span class="break-anywhere">{{ ($prospect['email'] ?? null) ?: $prospect['domain'] }}</span>
+                @if ($prospect['industry'] ?? null)
+                    <span class="break-anywhere">{{ $prospect['industry'] }}</span>
+                @endif
+            </div>
         </div>
-        <div class="dark-green-bg flex min-w-20 shrink-0 flex-col items-center gap-1 rounded-10 px-3 py-2 text-white sm:px-5 sm:py-3">
-            <span class="montserrat-bold text-xl leading-none tabular-nums sm:text-3xl">{{ $prospect['score'] }}</span>
-            <span class="text-xs">puntos</span>
-        </div>
+
+        @if ($prospect['description'] ?? null)
+            <p class="text-sm leading-6 text-slate-700 break-anywhere">{{ $prospect['description'] }}</p>
+        @endif
+
+        @if ($contact !== '' || ($prospect['website'] ?? null) || ($prospect['phone'] ?? null))
+            <dl class="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-sm leading-5 sm:gap-x-3">
+                @if ($contact !== '')
+                    <dt class="poppins-semibold text-slate-700">Contacto</dt>
+                    <dd class="break-anywhere">
+                        {{ $contact }}
+                        @if ($contactSource)
+                            <a href="{{ $contactSource }}" class="ml-1 poppins-regular text-sm font-normal text-a2blue underline underline-offset-2">Fuente</a>
+                        @endif
+                    </dd>
+                @endif
+                @if ($prospect['website'] ?? null)
+                    <dt class="poppins-semibold text-slate-700">Web</dt>
+                    <dd class="break-anywhere">
+                        @if ($website)
+                            <a href="{{ $website }}" class="poppins-regular text-sm font-normal text-a2blue underline underline-offset-2">{{ $prospect['website'] }}</a>
+                        @else
+                            {{ $prospect['website'] }}
+                        @endif
+                    </dd>
+                @endif
+                @if ($prospect['phone'] ?? null)
+                    <dt class="poppins-semibold text-slate-700">Teléfono</dt>
+                    <dd class="break-anywhere">{{ $prospect['phone'] }}</dd>
+                @endif
+            </dl>
+        @endif
     </div>
 
-    @if ($prospect['description'] ?? null)
-        <p class="text-sm leading-relaxed break-words">{{ $prospect['description'] }}</p>
-    @endif
-
-    @if ($contact !== '' || ($prospect['website'] ?? null) || ($prospect['phone'] ?? null))
-        <div class="flex flex-col gap-1 text-sm break-words">
-            @if ($contact !== '')
-                <p><strong class="poppins-semibold">Contacto:</strong> {{ $contact }}
-                    @if ($contactSource)
-                        · <a href="{{ $contactSource }}" class="text-a2blue underline">Fuente</a>
-                    @endif
-                </p>
-            @endif
-            @if ($prospect['website'] ?? null)
-                <p><strong class="poppins-semibold">Web:</strong>
-                    @if ($website)
-                        <a href="{{ $website }}" class="text-a2blue underline break-all">{{ $prospect['website'] }}</a>
-                    @else
-                        {{ $prospect['website'] }}
-                    @endif
-                </p>
-            @endif
-            @if ($prospect['phone'] ?? null)
-                <p><strong class="poppins-semibold">Teléfono:</strong> {{ $prospect['phone'] }}</p>
-            @endif
-        </div>
-    @endif
-
-    <details class="group border-t border-slate-200" @if ($expanded) open @endif>
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-3 poppins-semibold [&::-webkit-details-marker]:hidden">
+    <details class="group border-t border-slate-200">
+        <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-b-xl px-4 py-2.5 poppins-semibold text-sm text-a2blue hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 group-open:rounded-b-none sm:px-5 [&::-webkit-details-marker]:hidden">
             Motivos de la puntuación
-            <span class="darkblue-bg grid size-9 shrink-0 place-items-center rounded-10 text-white">
-                <svg class="size-5 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="m6 9 6 6 6-6" />
-                </svg>
-            </span>
+            <svg class="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+            </svg>
         </summary>
-        <dl class="divide-y divide-slate-200">
-            @foreach ($metrics as [$label, $value, $points])
-                <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3 text-sm">
-                    <dt class="poppins-semibold">{{ $label }}</dt>
-                    <dd class="col-start-2 row-span-2 row-start-1 poppins-semibold text-emerald-800 whitespace-nowrap">
-                        {{ $points === null ? 'Sin datos' : '+' . $points . ' pts' }}
-                    </dd>
-                    <dd class="col-start-1 text-xs text-slate-600">{{ $value }}</dd>
-                </div>
-            @endforeach
-        </dl>
-        <p class="border-t border-slate-200 pt-4 text-sm sm:text-right">
-            Conversación: <span class="rounded-full bg-slate-100 px-3 py-1 poppins-semibold">Pendiente</span>
-        </p>
+        <div class="px-4 pb-3 sm:px-5">
+            <dl class="divide-y divide-slate-200 border-y border-slate-200">
+                @foreach ($metrics as [$label, $value, $points])
+                    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 text-sm leading-5">
+                        <dt class="poppins-semibold">{{ $label }}</dt>
+                        <dd class="col-start-2 row-span-2 row-start-1 poppins-semibold text-emerald-800 tabular-nums whitespace-nowrap">
+                            {{ $points === null ? 'Sin datos' : '+' . $points . ' pts' }}
+                        </dd>
+                        <dd class="col-start-1 text-slate-600">{{ $value }}</dd>
+                    </div>
+                @endforeach
+            </dl>
+            <p class="flex flex-wrap items-center justify-end gap-2 pt-3 text-sm text-slate-700">
+                Conversación <span class="rounded-full bg-slate-100 px-2.5 py-1 poppins-semibold text-xs text-slate-700">Pendiente</span>
+            </p>
+        </div>
     </details>
 </article>
